@@ -1,0 +1,5 @@
+*.docx
+~$*.docx
+data/ 
+__pycache__
+venv/
