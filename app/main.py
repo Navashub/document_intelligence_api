@@ -1,9 +1,15 @@
 from fastapi import FastAPI, UploadFile, File
+from pydantic import BaseModel
 from app.ingestion import extract_text, chunk_text
-from app.vectorstore import add_chunks
+from app.vectorstore import add_chunks, search_chunks
+from app.rag import generate_answer
  
 app = FastAPI(title="Document Intelligence API")
- 
+
+class QueryRequest(BaseModel):
+    question: str
+    top_k: int = 4
+
 @app.get("/")
 def root():
     return {"status": "alive"}
@@ -15,3 +21,8 @@ async def upload_document(file: UploadFile = File(...)):
     chunks = chunk_text(text)
     n = add_chunks(doc_id=file.filename, chunks=chunks)
     return {"filename": file.filename, "chunks_created": n}
+
+@app.post("/query")
+async def query_documents(request: QueryRequest):
+    results = search_chunks(request.question, top_k=request.top_k)
+    return generate_answer(request.question, results)
